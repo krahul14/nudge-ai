@@ -209,6 +209,8 @@ export default function App() {
       localStorage.setItem("nudge_token", res.access_token);
       setUser(res.user);
       setShowAuthModal(false);
+      setShowSplash(true);
+      setTimeout(() => setShowSplash(false), 1000);
       loadAll();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Authentication failed");
@@ -216,6 +218,8 @@ export default function App() {
   }
 
   async function handleLogout() {
+    setShowSplash(true);
+    setTimeout(() => setShowSplash(false), 1000);
     localStorage.removeItem("nudge_token");
     setMessages([]);
     setSessions([]);
