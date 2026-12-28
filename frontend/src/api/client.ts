@@ -99,6 +99,7 @@ export const api = {
     });
   },
   me: () => request<User>("/auth/me"),
+  guest: () => request<{ access_token: string; user: User }>("/auth/guest", { method: "POST" }),
   chat: (message: string, session_id?: string | null) =>
     request<ChatResponse>("/chat", { method: "POST", body: JSON.stringify({ message, session_id }) }),
   chatSessions: () => request<ChatSession[]>("/chat/sessions"),

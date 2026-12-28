@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="nudgeGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818cf8" />
+      <stop offset="100%" stop-color="#4f46e5" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#nudgeGrad)" />
+  <path
+    d="M32 14C25.373 14 20 19.373 20 26v7.5l-3.2 4.8A1.5 1.5 0 0 0 18.05 40.5h27.9a1.5 1.5 0 0 0 1.25-2.2L44 33.5V26c0-6.627-5.373-12-12-12Z"
+    fill="#ffffff"
+    fill-opacity="0.95"
+  />
+  <path
+    d="M27.5 44a4.5 4.5 0 0 0 9 0h-9Z"
+    fill="#ffffff"
+    fill-opacity="0.9"
+  />
+  <circle cx="46" cy="18" r="5" fill="#38bdf8" />
+</svg>

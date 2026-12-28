@@ -80,6 +80,8 @@ export default function App() {
     () => (localStorage.getItem("nudge_theme") as "dark" | "light") || "dark"
   );
   const [user, setUser] = useState<User | null>(null);
+  const [showSplash, setShowSplash] = useState(true);
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -113,6 +115,7 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 1400);
     const token = localStorage.getItem("nudge_token");
     if (token) {
       api
@@ -121,8 +124,22 @@ export default function App() {
           setUser(u);
           loadAll();
         })
-        .catch(() => localStorage.removeItem("nudge_token"));
+        .catch(() => {
+          localStorage.removeItem("nudge_token");
+          api.guest().then((res) => {
+            localStorage.setItem("nudge_token", res.access_token);
+            setUser(res.user);
+            loadAll();
+          });
+        });
+    } else {
+      api.guest().then((res) => {
+        localStorage.setItem("nudge_token", res.access_token);
+        setUser(res.user);
+        loadAll();
+      });
     }
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -191,6 +208,7 @@ export default function App() {
           : await api.register(name, email, password);
       localStorage.setItem("nudge_token", res.access_token);
       setUser(res.user);
+      setShowAuthModal(false);
       loadAll();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Authentication failed");
@@ -199,8 +217,13 @@ export default function App() {
 
   function handleLogout() {
     localStorage.removeItem("nudge_token");
-    setUser(null);
     setMessages([]);
+    setActiveSessionId(null);
+    api.guest().then((res) => {
+      localStorage.setItem("nudge_token", res.access_token);
+      setUser(res.user);
+      loadAll(null);
+    });
   }
 
   async function sendMessage(text?: string) {
@@ -246,67 +269,21 @@ export default function App() {
     recognition.start();
   }
 
-  if (!user) {
+  if (showSplash || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 p-4">
-        <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/80 p-8 shadow-2xl backdrop-blur">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2.5 rounded-xl bg-indigo-600/20 text-indigo-400">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-white">Nudge AI</h1>
-              <p className="text-xs text-slate-400">
-                Your proactive AI assistant for tasks, reminders & daily actions
-              </p>
-            </div>
+      <div className={`min-h-screen flex flex-col items-center justify-center p-4 transition-colors ${isDark ? "bg-black text-white" : "bg-slate-50 text-slate-900"}`}>
+        <div className="relative flex flex-col items-center">
+          <div className="absolute -inset-6 rounded-full bg-indigo-500/20 blur-2xl animate-pulse" />
+          <img
+            src="/nudge-logo.svg"
+            alt="Nudge AI"
+            className="relative w-20 h-20 rounded-2xl shadow-2xl shadow-indigo-500/30 animate-bounce"
+          />
+          <h1 className="mt-5 text-2xl font-bold tracking-tight">Nudge AI</h1>
+          <p className="mt-1 text-xs text-zinc-400">Your proactive assistant for tasks & reminders</p>
+          <div className="mt-5 w-36 h-1 rounded-full bg-zinc-800 overflow-hidden">
+            <div className="h-full w-1/2 bg-indigo-500 rounded-full animate-pulse" />
           </div>
-
-          <form onSubmit={handleAuth} className="space-y-4">
-            {authMode === "register" && (
-              <input
-                type="text"
-                placeholder="Full Name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                className="w-full rounded-xl bg-slate-800/80 border border-slate-700 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
-              />
-            )}
-            <input
-              type="email"
-              placeholder="Email address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="w-full rounded-xl bg-slate-800/80 border border-slate-700 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="w-full rounded-xl bg-slate-800/80 border border-slate-700 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
-            />
-            {authError && <p className="text-xs text-rose-400">{authError}</p>}
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 py-2.5 text-sm font-semibold text-white transition"
-            >
-              {authMode === "login" ? "Sign In" : "Create Account"}
-            </button>
-          </form>
-
-          <p className="mt-5 text-center text-xs text-slate-400">
-            {authMode === "login" ? "Don't have an account? " : "Already have an account? "}
-            <button
-              onClick={() => setAuthMode(authMode === "login" ? "register" : "login")}
-              className="text-indigo-400 hover:underline font-medium"
-            >
-              {authMode === "login" ? "Register" : "Sign In"}
-            </button>
-          </p>
         </div>
       </div>
     );
@@ -340,9 +317,7 @@ export default function App() {
         <div>
           <div className="flex items-center justify-between px-2 mb-6">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-indigo-600/20 text-indigo-400">
-                <Sparkles className="w-5 h-5" />
-              </div>
+              <img src="/nudge-logo.svg" alt="Nudge AI" className="w-8 h-8 rounded-xl shadow-md shadow-indigo-500/20" />
               <div>
                 <span className="font-bold text-lg tracking-tight block leading-none">Nudge AI</span>
                 <span className="text-[10px] text-slate-400">Tasks & Reminders</span>
@@ -419,16 +394,29 @@ export default function App() {
           </button>
           <div className="flex items-center justify-between">
             <div className="truncate">
-              <p className="text-sm font-medium truncate">{user.name}</p>
-              <p className="text-xs text-slate-500 truncate">{user.email}</p>
+              <p className="text-sm font-medium truncate">
+                {user.name === "Guest" ? "Guest User" : user.name}
+              </p>
+              <p className="text-xs text-slate-500 truncate">
+                {user.name === "Guest" ? "Temporary session" : user.email}
+              </p>
             </div>
-            <button
-              onClick={handleLogout}
-              title="Sign out"
-              className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800/40"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            {user.name === "Guest" ? (
+              <button
+                onClick={() => setShowAuthModal(true)}
+                className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition"
+              >
+                Sign In
+              </button>
+            ) : (
+              <button
+                onClick={handleLogout}
+                title="Sign out"
+                className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800/40"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
       </aside>
@@ -444,7 +432,7 @@ export default function App() {
             <Menu className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-indigo-400" />
+            <img src="/nudge-logo.svg" alt="Nudge AI" className="w-6 h-6 rounded-lg" />
             <span className="font-bold text-sm">Nudge AI</span>
           </div>
           <div className="w-9" />
@@ -683,6 +671,70 @@ export default function App() {
         )}
 
       </main>
+
+      {showAuthModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className={`w-full max-w-md rounded-2xl border p-8 shadow-2xl relative ${isDark ? "border-white/10 bg-zinc-950 text-white" : "border-slate-200 bg-white text-slate-900"}`}>
+            <button
+              onClick={() => setShowAuthModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-zinc-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-3 mb-6">
+              <img src="/nudge-logo.svg" alt="Nudge AI" className="w-10 h-10 rounded-xl" />
+              <div>
+                <h1 className="text-xl font-bold">Nudge AI</h1>
+                <p className="text-xs text-zinc-400">Sign in to save your chats across devices</p>
+              </div>
+            </div>
+            <form onSubmit={handleAuth} className="space-y-4">
+              {authMode === "register" && (
+                <input
+                  type="text"
+                  placeholder="Full Name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  className={`w-full rounded-xl border px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 ${isDark ? "bg-white/[0.04] border-white/10 text-white" : "bg-slate-50 border-slate-200 text-slate-900"}`}
+                />
+              )}
+              <input
+                type="email"
+                placeholder="Email address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className={`w-full rounded-xl border px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 ${isDark ? "bg-white/[0.04] border-white/10 text-white" : "bg-slate-50 border-slate-200 text-slate-900"}`}
+              />
+              <input
+                type="password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className={`w-full rounded-xl border px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 ${isDark ? "bg-white/[0.04] border-white/10 text-white" : "bg-slate-50 border-slate-200 text-slate-900"}`}
+              />
+              {authError && <p className="text-xs text-rose-400">{authError}</p>}
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 py-2.5 text-sm font-semibold text-white transition"
+              >
+                {authMode === "login" ? "Sign In" : "Create Account"}
+              </button>
+            </form>
+            <p className="mt-5 text-center text-xs text-zinc-400">
+              {authMode === "login" ? "Don't have an account? " : "Already have an account? "}
+              <button
+                onClick={() => setAuthMode(authMode === "login" ? "register" : "login")}
+                className="text-indigo-400 hover:underline font-medium"
+              >
+                {authMode === "login" ? "Register" : "Sign In"}
+              </button>
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

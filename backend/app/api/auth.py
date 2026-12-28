@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 
@@ -68,4 +69,27 @@ async def me(current_user: dict = Depends(get_current_user)):
         name=current_user["name"],
         email=current_user["email"],
         created_at=current_user["created_at"],
+    )
+
+
+@router.post("/guest", response_model=Token, status_code=status.HTTP_201_CREATED)
+async def guest_login():
+    db = get_database()
+    now = datetime.now(timezone.utc)
+    guest_id = uuid.uuid4().hex[:8]
+    email = f"guest_{guest_id}@nudge.local"
+    user_doc = {
+        "name": "Guest",
+        "email": email,
+        "password_hash": get_password_hash(uuid.uuid4().hex),
+        "is_guest": True,
+        "created_at": now,
+    }
+    res = await db.users.insert_one(user_doc)
+    user_id = str(res.inserted_id)
+    token = create_access_token(data={"sub": user_id})
+
+    return Token(
+        access_token=token,
+        user=UserOut(id=user_id, name="Guest", email=email, created_at=now),
     )
