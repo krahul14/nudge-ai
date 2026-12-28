@@ -215,15 +215,24 @@ export default function App() {
     }
   }
 
-  function handleLogout() {
+  async function handleLogout() {
     localStorage.removeItem("nudge_token");
     setMessages([]);
+    setSessions([]);
+    setTasks([]);
+    setReminders([]);
+    setEvents([]);
+    setMemories([]);
     setActiveSessionId(null);
-    api.guest().then((res) => {
+    try {
+      const res = await api.guest();
       localStorage.setItem("nudge_token", res.access_token);
       setUser(res.user);
       loadAll(null);
-    });
+    } catch {
+      setUser(null);
+      setShowAuthModal(true);
+    }
   }
 
   async function sendMessage(text?: string) {
