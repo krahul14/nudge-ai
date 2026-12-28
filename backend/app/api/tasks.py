@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import List
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -44,6 +44,16 @@ async def create_task(payload: TaskCreate, current_user: dict = Depends(get_curr
     }
     res = await db.tasks.insert_one(doc)
     doc["_id"] = res.inserted_id
+    if payload.due_date:
+        await db.reminders.insert_one({
+            "user_id": current_user["id"],
+            "message": f"Upcoming task: {payload.title}",
+            "scheduled_time": payload.due_date - timedelta(minutes=30),
+            "completed": False,
+            "notified": False,
+            "channel": "push" if current_user.get("is_guest") else "email",
+            "created_at": datetime.now(timezone.utc),
+        })
     return _serialize_task(doc)
 
 

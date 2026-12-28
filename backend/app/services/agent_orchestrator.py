@@ -103,6 +103,16 @@ async def handle_chat_message(
         res = await db.tasks.insert_one(doc)
         doc["id"] = str(res.inserted_id)
         doc.pop("_id", None)
+        if due_date:
+            await db.reminders.insert_one({
+                "user_id": user_id,
+                "message": f"Upcoming task: {title}",
+                "scheduled_time": due_date - timedelta(minutes=30),
+                "completed": False,
+                "notified": False,
+                "channel": "push" if user.get("is_guest") else "email",
+                "created_at": now,
+            })
         actions.append(AgentAction(agent=agent_name, intent=intent, data=doc))
         due_str = due_date.strftime("%b %d, %Y") if due_date else "No due date"
         reply = f"Created Task:\n- **Title:** {title}\n- **Priority:** {priority.title()}\n- **Due Date:** {due_str}"

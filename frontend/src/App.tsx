@@ -5,7 +5,10 @@ import {
   Brain,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
+  ExternalLink,
   LogOut,
   Menu,
   MessageSquare,
@@ -105,6 +108,7 @@ export default function App() {
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
   const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [calDate, setCalDate] = useState(() => new Date());
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const isDark = theme === "dark";
@@ -655,33 +659,115 @@ export default function App() {
           </div>
         )}
 
-        {tab === "calendar" && (
-          <div className="p-6 overflow-y-auto space-y-4">
-            <h2 className="text-xl font-bold">Calendar Events</h2>
-            {events.map((ev) => (
-              <div
-                key={ev.id}
-                className="flex items-center justify-between p-4 rounded-xl bg-slate-900 border border-slate-800"
-              >
-                <div>
-                  <p className="font-medium">{ev.title}</p>
-                  <p className="text-xs text-slate-400">
-                    {new Date(ev.start_time).toLocaleString()}
-                  </p>
+        {tab === "calendar" && (() => {
+          const year = calDate.getFullYear();
+          const month = calDate.getMonth();
+          const firstDay = new Date(year, month, 1).getDay();
+          const daysInMonth = new Date(year, month + 1, 0).getDate();
+          const monthName = calDate.toLocaleString("default", { month: "long", year: "numeric" });
+          const todayStr = new Date().toDateString();
+
+          const gcalLink = (title: string, startIso: string) => {
+            const d = new Date(startIso);
+            const fmt = (dt: Date) => dt.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+            const end = new Date(d.getTime() + 60 * 60 * 1000);
+            return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(d)}/${fmt(end)}`;
+          };
+
+          return (
+            <div className="p-4 md:p-6 overflow-y-auto space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-bold">{monthName}</h2>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCalDate(new Date(year, month - 1, 1))}
+                    className={`p-2 rounded-xl border ${isDark ? "border-white/10 hover:bg-white/5" : "border-slate-200 hover:bg-slate-100"}`}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setCalDate(new Date())}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border ${isDark ? "border-white/10 hover:bg-white/5" : "border-slate-200 hover:bg-slate-100"}`}
+                  >
+                    Today
+                  </button>
+                  <button
+                    onClick={() => setCalDate(new Date(year, month + 1, 1))}
+                    className={`p-2 rounded-xl border ${isDark ? "border-white/10 hover:bg-white/5" : "border-slate-200 hover:bg-slate-100"}`}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
-                <button
-                  onClick={async () => {
-                    await api.deleteEvent(ev.id);
-                    loadAll();
-                  }}
-                  className="text-slate-500 hover:text-rose-400"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
               </div>
-            ))}
-          </div>
-        )}
+
+              <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-zinc-400 pb-1">
+                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+                  <div key={d}>{d}</div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-7 gap-1.5">
+                {Array.from({ length: firstDay }).map((_, i) => (
+                  <div key={`empty-${i}`} className="min-h-[88px] rounded-xl opacity-30" />
+                ))}
+                {Array.from({ length: daysInMonth }).map((_, idx) => {
+                  const day = idx + 1;
+                  const cellDate = new Date(year, month, day);
+                  const isToday = cellDate.toDateString() === todayStr;
+                  const dayEvents = events.filter(
+                    (ev) => new Date(ev.start_time).toDateString() === cellDate.toDateString()
+                  );
+                  const dayTasks = tasks.filter(
+                    (t) => t.due_date && new Date(t.due_date).toDateString() === cellDate.toDateString()
+                  );
+
+                  return (
+                    <div
+                      key={day}
+                      className={`min-h-[88px] p-1.5 rounded-xl border flex flex-col gap-1 ${
+                        isToday
+                          ? "border-indigo-500/70 bg-indigo-500/10"
+                          : isDark
+                          ? "border-white/10 bg-white/[0.02]"
+                          : "border-slate-200 bg-white"
+                      }`}
+                    >
+                      <span className={`text-xs font-semibold px-1 ${isToday ? "text-indigo-400" : "text-zinc-400"}`}>
+                        {day}
+                      </span>
+                      {dayEvents.map((ev) => (
+                        <a
+                          key={ev.id}
+                          href={gcalLink(ev.title, ev.start_time)}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Add to Google Calendar"
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-600/30 text-indigo-200 truncate flex items-center justify-between gap-1 hover:bg-indigo-600/50"
+                        >
+                          <span className="truncate">{ev.title}</span>
+                          <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                        </a>
+                      ))}
+                      {dayTasks.map((t) => (
+                        <a
+                          key={t.id}
+                          href={gcalLink(t.title, t.due_date!)}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Task due — click to add to Google Calendar"
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-600/25 text-emerald-300 truncate flex items-center justify-between gap-1 hover:bg-emerald-600/40"
+                        >
+                          <span className="truncate">✓ {t.title}</span>
+                          <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                        </a>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
       </main>
 
