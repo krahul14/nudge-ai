@@ -310,7 +310,7 @@ export default function App() {
     { id: "chat", label: "AI Chat", icon: <MessageSquare className="w-4 h-4" /> },
     { id: "tasks", label: `Tasks (${tasks.length})`, icon: <CheckCircle2 className="w-4 h-4" /> },
     { id: "reminders", label: `Reminders (${reminders.length})`, icon: <Clock className="w-4 h-4" /> },
-    { id: "calendar", label: `Calendar (${events.length})`, icon: <Calendar className="w-4 h-4" /> },
+    { id: "calendar", label: "Calendar", icon: <Calendar className="w-4 h-4" /> },
   ];
 
   return (
