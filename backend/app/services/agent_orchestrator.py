@@ -12,9 +12,25 @@ def _parse_relative_time(text: str) -> datetime:
     now = datetime.now(timezone.utc)
     lower = text.lower()
     base = now + timedelta(days=1) if "tomorrow" in lower else now
+
+    # Parse explicit YYYY-MM-DD
+    iso_m = re.search(r"(\d{4})-(\d{1,2})-(\d{1,2})", lower)
+    if iso_m:
+        base = base.replace(year=int(iso_m.group(1)), month=int(iso_m.group(2)), day=int(iso_m.group(3)))
+    else:
+        months = {
+            "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+            "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+        }
+        mon_m = re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})\b", lower)
+        day_mon_m = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", lower)
+        if mon_m:
+            base = base.replace(month=months[mon_m.group(1)], day=int(mon_m.group(2)))
+        elif day_mon_m:
+            base = base.replace(month=months[day_mon_m.group(2)], day=int(day_mon_m.group(1)))
+
     hour = 9
     minute = 0
-
     m = re.search(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)", lower)
     if m:
         h = int(m.group(1))
@@ -90,7 +106,10 @@ async def handle_chat_message(
             flags=re.IGNORECASE,
         ).strip() or message
         priority = "high" if "urgent" in message.lower() or "high" in message.lower() else "medium"
-        due_date = _parse_relative_time(message) if ("tomorrow" in message.lower() or "today" in message.lower()) else None
+        has_date_or_time = bool(
+            re.search(r"(tomorrow|today|\d{4}-\d{1,2}-\d{1,2}|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b|\d{1,2}\s*(am|pm))", message.lower())
+        )
+        due_date = _parse_relative_time(message) if has_date_or_time else None
         doc = {
             "user_id": user_id,
             "title": title,
