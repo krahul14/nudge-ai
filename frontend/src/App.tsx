@@ -101,6 +101,9 @@ export default function App() {
 
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
+  const [seenReminderCount, setSeenReminderCount] = useState<number>(
+    () => Number(localStorage.getItem("nudge_seen_reminders") || 0)
+  );
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [knowledge, setKnowledge] = useState<KnowledgeItem[]>([]);
@@ -306,10 +309,12 @@ export default function App() {
     );
   }
 
-  const navItems: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
+  const hasUnreadReminders = reminders.length > seenReminderCount;
+
+  const navItems: Array<{ id: Tab; label: string; icon: React.ReactNode; badge?: boolean }> = [
     { id: "chat", label: "AI Chat", icon: <MessageSquare className="w-4 h-4" /> },
     { id: "tasks", label: `Tasks (${tasks.length})`, icon: <CheckCircle2 className="w-4 h-4" /> },
-    { id: "reminders", label: `Reminders (${reminders.length})`, icon: <Clock className="w-4 h-4" /> },
+    { id: "reminders", label: "Reminders", icon: <Clock className="w-4 h-4" />, badge: hasUnreadReminders },
     { id: "calendar", label: "Calendar", icon: <Calendar className="w-4 h-4" /> },
   ];
 
@@ -362,15 +367,22 @@ export default function App() {
                 onClick={() => {
                   setTab(item.id);
                   setMobileMenuOpen(false);
+                  if (item.id === "reminders") {
+                    setSeenReminderCount(reminders.length);
+                    localStorage.setItem("nudge_seen_reminders", String(reminders.length));
+                  }
                 }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition ${
                   tab === item.id
                     ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/30"
                     : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
                 }`}
               >
-                {item.icon}
-                {item.label}
+                <span className="flex items-center gap-3">
+                  {item.icon}
+                  {item.label}
+                </span>
+                {item.badge && <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />}
               </button>
             ))}
           </nav>
