@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://nudge-ai-losv.onrender.com/api/$1"
+    }
+  ]
+}
