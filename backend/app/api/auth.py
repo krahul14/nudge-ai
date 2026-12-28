@@ -77,7 +77,7 @@ async def guest_login():
     db = get_database()
     now = datetime.now(timezone.utc)
     guest_id = uuid.uuid4().hex[:8]
-    email = f"guest_{guest_id}@nudge.local"
+    email = f"guest_{guest_id}@nudge.app"
     user_doc = {
         "name": "Guest",
         "email": email,
