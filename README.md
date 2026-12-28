@@ -1,4 +1,4 @@
-# NexusAI — Action-Oriented AI Personal Assistant
+# Nudge AI — Proactive Personal AI Assistant
 
 A production-ready, full-stack **AI Personal Assistant** built with **FastAPI**, **MongoDB**, **Redis + Celery**, and **React + TypeScript + Tailwind CSS**.
 

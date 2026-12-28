@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "NexusAI Personal Assistant"
+    APP_NAME: str = "Nudge AI Personal Assistant"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
 

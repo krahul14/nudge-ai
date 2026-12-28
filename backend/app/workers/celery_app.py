@@ -7,7 +7,7 @@ from app.core.config import get_settings
 settings = get_settings()
 
 celery_app = Celery(
-    "nexus_ai_worker",
+    "nudge_ai_worker",
     broker=settings.CELERY_BROKER_URL,
     backend=settings.CELERY_RESULT_BACKEND,
 )

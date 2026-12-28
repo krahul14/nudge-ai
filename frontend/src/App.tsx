@@ -113,7 +113,7 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const token = localStorage.getItem("nexus_token");
+    const token = localStorage.getItem("nudge_token");
     if (token) {
       api
         .me()
@@ -121,7 +121,7 @@ export default function App() {
           setUser(u);
           loadAll();
         })
-        .catch(() => localStorage.removeItem("nexus_token"));
+        .catch(() => localStorage.removeItem("nudge_token"));
     }
   }, []);
 
@@ -189,7 +189,7 @@ export default function App() {
         authMode === "login"
           ? await api.login(email, password)
           : await api.register(name, email, password);
-      localStorage.setItem("nexus_token", res.access_token);
+      localStorage.setItem("nudge_token", res.access_token);
       setUser(res.user);
       loadAll();
     } catch (err) {
@@ -198,7 +198,7 @@ export default function App() {
   }
 
   function handleLogout() {
-    localStorage.removeItem("nexus_token");
+    localStorage.removeItem("nudge_token");
     setUser(null);
     setMessages([]);
   }
